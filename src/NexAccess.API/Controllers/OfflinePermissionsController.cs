@@ -13,6 +13,55 @@ namespace NexAccess.API.Controllers;
 public class OfflinePermissionsController(
     NexAccessDbContext db) : ControllerBase
 {
+
+    // ==========================================
+    // CONSULTAR VERSION DE PERMISOS
+    // ==========================================
+
+    [HttpGet("version")]
+    public async Task<IActionResult> GetVersion(
+        string codigo,
+        CancellationToken cancellationToken)
+    {
+        var authenticatedDevice = User.GetDevice();
+
+        // La clave solamente puede consultar
+        // la version de su propio dispositivo.
+        if (!string.Equals(
+                authenticatedDevice.Code,
+                codigo,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return Forbid();
+        }
+
+        // Verificar que el dispositivo siga activo.
+        var deviceActive = await db.Devices
+            .AsNoTracking()
+            .AnyAsync(
+                d => d.Id == authenticatedDevice.Id &&
+                     d.IsActive,
+                cancellationToken);
+
+        if (!deviceActive)
+        {
+            return Unauthorized();
+        }
+
+        // Consultar la version actual.
+        var version = await db.Database
+            .SqlQueryRaw<long>(
+                "SELECT version AS \"Value\" FROM version_permisos WHERE id = 1")
+            .SingleAsync(cancellationToken);
+
+        return Ok(new
+        {
+            PermissionsVersion = version
+        });
+    }
+
+
+
     [HttpGet]
     public async Task<IActionResult> Get(
         string codigo,
@@ -158,4 +207,3 @@ public class OfflinePermissionsController(
         });
     }
 }
-
