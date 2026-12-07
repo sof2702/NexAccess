@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using NexAccess.API.Configuration;
 using NexAccess.Domain.Enums;
 using NexAccess.Infrastructure.Persistence;
+using System.Data;
 
 namespace NexAccess.API.Controllers;
 
@@ -67,6 +68,13 @@ public class OfflinePermissionsController(
         string codigo,
         CancellationToken cancellationToken)
     {
+	// Mantener una fotografia consistente de permisos
+	// durante toda la generacion del snapshot.
+	await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                IsolationLevel.RepeatableRead,
+                cancellationToken);
+
         var authenticatedDevice = User.GetDevice();
 
         // La clave solamente puede consultar su propio dispositivo.
@@ -89,6 +97,15 @@ public class OfflinePermissionsController(
             return Unauthorized();
 
         var now = DateTime.UtcNow;
+
+         // Obtener la version correspondiente al snapshot.
+        // Todas las consultas de esta transaccion utilizaran
+        // la misma fotografia de PostgreSQL.
+        var permissionsVersion = await db.Database
+            .SqlQueryRaw<long>(
+                "SELECT version AS \"Value\" FROM version_permisos WHERE id = 1")
+            .SingleAsync(cancellationToken);
+
 
         // Por ahora, solamente credenciales fisicas.
         var credentials = await db.Credentials
@@ -192,9 +209,13 @@ public class OfflinePermissionsController(
                  c.Schedules.Length > 0))
             .ToArray();
 
+        // Finalizar la transaccion de lectura consistente.
+        await transaction.CommitAsync(cancellationToken);
+
         return Ok(new
         {
             SchemaVersion = 1,
+            PermissionsVersion = permissionsVersion,
             DeviceCode = device.Code,
             GeneratedAtUtc = now,
             ExpiresAtUtc = now.AddHours(24),
