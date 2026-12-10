@@ -5,6 +5,7 @@ namespace NexAccess.Domain.Entities;
 public class AccessEvent
 {
     public long Id { get; set; }
+    public Guid? OfflineEventId { get; set; }
     public long? EmployeeId { get; set; }
     public long? CredentialId { get; set; }
     public long DeviceId { get; set; }

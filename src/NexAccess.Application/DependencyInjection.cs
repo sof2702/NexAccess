@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<AttendanceService>();
         services.AddScoped<AccessEventService>();
         services.AddScoped<AccessService>();
+        services.AddScoped<OfflineEventSyncService>();
         services.AddScoped<ReportService>();
         services.AddScoped<EmpresaService>();
         services.AddScoped<ReportGroupingService>();

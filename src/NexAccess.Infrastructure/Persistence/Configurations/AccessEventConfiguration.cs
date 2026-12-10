@@ -12,6 +12,8 @@ public class AccessEventConfiguration : IEntityTypeConfiguration<AccessEvent>
         builder.ToTable("evento_acceso");
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).HasColumnName("id").UseSerialColumn();
+        builder.Property(e => e.OfflineEventId).HasColumnName("offline_event_id").HasColumnType("uuid");
+        builder.HasIndex(e => e.OfflineEventId).IsUnique().HasDatabaseName("uq_evento_acceso_offline_event_id");
         builder.Property(e => e.EmployeeId).HasColumnName("id_empleado");
         builder.Property(e => e.CredentialId).HasColumnName("id_credencial");
         builder.Property(e => e.DeviceId).HasColumnName("id_dispositivo");

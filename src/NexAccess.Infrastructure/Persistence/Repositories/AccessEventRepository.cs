@@ -39,7 +39,19 @@ public class AccessEventRepository : IAccessEventRepository
     }
 
     return events;
+
 }
+
+
+public Task<AccessEvent?> GetByOfflineEventIdAsync(
+    Guid offlineEventId,
+    CancellationToken cancellationToken = default) =>
+    _context.AccessEvents
+        .AsNoTracking()
+        .FirstOrDefaultAsync(
+            e => e.OfflineEventId == offlineEventId,
+            cancellationToken);
+
 
     public void Add(AccessEvent accessEvent) => _context.AccessEvents.Add(accessEvent);
 

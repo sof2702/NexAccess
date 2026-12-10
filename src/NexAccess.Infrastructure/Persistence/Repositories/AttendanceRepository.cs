@@ -56,6 +56,48 @@ public class AttendanceRepository : IAttendanceRepository
     return records;
 }
 
+
+public Task<AttendanceRecord?> GetByOfflineEventIdAsync(
+    Guid offlineEventId,
+    CancellationToken cancellationToken = default) =>
+    _context.AttendanceRecords
+        .AsNoTracking()
+        .FirstOrDefaultAsync(
+            m => m.OfflineEventId == offlineEventId,
+            cancellationToken);
+
+
+
+
+public Task<AttendanceRecord?> GetLastBeforeAsync(
+    long employeeId,
+    DateTime occurredAtUtc,
+    CancellationToken cancellationToken = default) =>
+    _context.AttendanceRecords
+        .AsNoTracking()
+        .Where(m =>
+            m.EmployeeId == employeeId &&
+            m.OccurredAt < occurredAtUtc)
+        .OrderByDescending(m => m.OccurredAt)
+        .ThenByDescending(m => m.Id)
+        .FirstOrDefaultAsync(cancellationToken);
+
+
+
+public Task<AttendanceRecord?> GetFirstAfterAsync(
+    long employeeId,
+    DateTime occurredAtUtc,
+    CancellationToken cancellationToken = default) =>
+    _context.AttendanceRecords
+        .AsNoTracking()
+        .Where(m =>
+            m.EmployeeId == employeeId &&
+            m.OccurredAt > occurredAtUtc)
+        .OrderBy(m => m.OccurredAt)
+        .ThenBy(m => m.Id)
+        .FirstOrDefaultAsync(cancellationToken);
+
+
     public void Add(AttendanceRecord record) => _context.AttendanceRecords.Add(record);
 
     private IQueryable<AttendanceRecord> Filter(AttendanceQuery query)

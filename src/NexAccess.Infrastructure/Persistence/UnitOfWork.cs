@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using NexAccess.Application.Exceptions;
 using NexAccess.Application.Interfaces;
@@ -12,6 +13,34 @@ public class UnitOfWork : IUnitOfWork
     public UnitOfWork(NexAccessDbContext context)
     {
         _context = context;
+    }
+
+    public async Task<T> ExecuteSerializableAsync<T>(
+        Func<Task<T>> operation,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+        try
+        {
+            var result = await operation();
+
+            await transaction.CommitAsync(cancellationToken);
+
+            return result;
+        }
+        catch (PostgresException ex)
+            when (ex.SqlState is
+                PostgresErrorCodes.SerializationFailure or
+                PostgresErrorCodes.DeadlockDetected)
+        {
+            throw new PersistenceException(
+                "Conflicto de concurrencia. Reintentar la sincronizacion.",
+                ex);
+        }
     }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

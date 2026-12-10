@@ -56,10 +56,23 @@ public class AccessService
         _users = users;
     }
 
-    public async Task<AccessVerifyResponse> VerifyAsync(
+    public Task<AccessVerifyResponse> VerifyAsync(
         AuthenticatedDevice authenticatedDevice,
         AccessVerifyRequest request,
         CancellationToken cancellationToken = default)
+    {
+        return _unitOfWork.ExecuteSerializableAsync(
+            () => VerifyCoreAsync(
+                authenticatedDevice,
+                request,
+                cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<AccessVerifyResponse> VerifyCoreAsync(
+        AuthenticatedDevice authenticatedDevice,
+        AccessVerifyRequest request,
+        CancellationToken cancellationToken)
     {
         var device = await _devices.GetByIdAsync(authenticatedDevice.Id, cancellationToken);
         if (device is null || !device.IsActive)

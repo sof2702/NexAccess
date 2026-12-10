@@ -12,6 +12,8 @@ public class AttendanceRecordConfiguration : IEntityTypeConfiguration<Attendance
         builder.ToTable("marcacion");
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).HasColumnName("id").UseSerialColumn();
+        builder.Property(m => m.OfflineEventId).HasColumnName("offline_event_id").HasColumnType("uuid");
+        builder.HasIndex(m => m.OfflineEventId).IsUnique().HasDatabaseName("uq_marcacion_offline_event_id");
         builder.Property(m => m.EmployeeId).HasColumnName("id_empleado");
         builder.Property(m => m.CredentialId).HasColumnName("id_credencial");
         builder.Property(m => m.DeviceId).HasColumnName("id_dispositivo");
